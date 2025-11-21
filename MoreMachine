@@ -1,0 +1,174 @@
+using System;
+
+public class Program
+{
+	public static event Action<ParityMooreMachine.InputSignal> InputSignalPassed;
+	
+    private static ParityMooreMachine machine; 
+
+    public static void Main()
+    {
+        string sequence = "1011101001";
+
+        ParityMooreMachine avtomat = new ParityMooreMachine(); 
+		
+		Calculate(avtomat, sequence);
+    }
+	
+	public static void Calculate(ParityMooreMachine avtomat, string sequence){
+		
+		InputSignalPassed.Invoke(ParityMooreMachine.InputSignal.Start);
+
+        foreach (char bit in sequence)
+        {
+            ParityMooreMachine.InputSignal input = bit == '0' ? ParityMooreMachine.InputSignal.In0 : ParityMooreMachine.InputSignal.In1;
+          
+            Console.Write($"\nВхід: {bit}  \n");
+            InputSignalPassed.Invoke(input);
+            
+            ParityMooreMachine.OutputSignal output = avtomat.GetOutputSignal();
+			Console.WriteLine(avtomat.GetCurrentResults() + "\n");
+        }
+        
+        InputSignalPassed.Invoke(ParityMooreMachine.InputSignal.Halt);
+	}
+}
+
+
+
+public class ParityMooreMachine
+{
+    
+    public enum State
+    {
+        Initialize,     
+        ZeroEven,     
+        ZeroOdd,        
+        OneEven,
+        OneOdd          
+    }
+
+    public enum InputSignal
+    {
+        Start,
+        In0,           
+        In1,           
+        Halt
+    }
+
+    public enum OutputSignal
+    {
+        Initial,
+        Processing0Even,
+        Processing0Odd,
+        Processing1Even,
+        Processing1Odd
+    }
+
+    private State _currentState;
+	
+    private int _count0 = 0; 
+    private int _count1 = 0; 
+	
+	private int _even0 = 0;
+	private int _odd0 = 0;
+	private int _even1 = 0;
+	private int _odd1 = 0;
+
+	
+	public ParityMooreMachine()
+	{
+		Program.InputSignalPassed += HandleInputSignal;
+        _currentState = State.Initialize;
+	}
+		
+    private OutputSignal GetOutput(State state)
+    {
+        switch (state)
+        {
+            case State.ZeroEven: return OutputSignal.Processing0Even;
+            case State.ZeroOdd: return OutputSignal.Processing0Odd;
+            case State.OneEven: return OutputSignal.Processing1Even;
+            case State.OneOdd: return OutputSignal.Processing1Odd;
+            default: return OutputSignal.Initial;
+        }
+    }
+    
+
+
+    private State Transition(State currentState, InputSignal input)
+    {
+		Console.Write($"Transition got input: {input} \n");
+		
+        switch (input)
+        {
+            case InputSignal.Start:
+				Console.Write($"Спрацював case InputSignal.Start \n");
+                if (currentState == State.Initialize) return State.Initialize;
+                break;
+            case InputSignal.Halt:
+				Console.Write($"Спрацював case InputSignal.Halt \n");
+                _count0 = 0;
+                _count1 = 0;
+                return State.Initialize;
+            case InputSignal.In0:
+				Console.Write($"Спрацював case InputSignal.In0 \n");
+				CalculateInputZero();
+                return (_count0 % 2 == 0) ? State.ZeroEven : State.ZeroOdd;
+            case InputSignal.In1:
+				Console.Write($"Спрацював case InputSignal.In1 \n");
+                CalculateInputOne();
+                return (_count1 % 2 == 0) ? State.OneEven : State.OneOdd;
+        }
+        
+        return currentState;
+    }
+	
+	private void CalculateInputZero(){
+		
+	 _count0++;
+		
+		if(_count0 % 2 == 0){
+		_even0++;
+		}else{
+		_odd0++;
+		}
+	}
+	
+	private void CalculateInputOne(){
+		
+	 _count1++;
+		
+		if(_count1 % 2 == 0){
+		_even1++;
+		}else{
+		_odd1++;
+		}
+	}
+	
+	
+	
+	public string GetCurrentResults(){
+	 return $"Всього нулів: {_count0}. Парних нулів: {_even0}. Непарних нулів: {_odd0}. Всього одиниць: {_count1}. Паринх одиниць: {_even1}. Непарних одиниць {_odd1}";
+	}
+
+	
+	public OutputSignal GetOutputSignal()
+	{
+	    return GetOutput(_currentState);
+	}
+	
+	private string GetVariableValues(){
+	return $" _count0: {_count0}, _count1: {_count1}, _even0: {_even0}, _even1: {_even1}, _odd0: {_odd0}, _even0: {_even0}\n";
+	}
+	
+	
+	private void HandleInputSignal(InputSignal inputSignal)
+	{
+		Console.Write("Значення змінних до Transition " + GetVariableValues());
+
+	    _currentState = Transition(_currentState, inputSignal);
+		
+		Console.Write("Значення змінних після Transition " + GetVariableValues());
+	}
+}
